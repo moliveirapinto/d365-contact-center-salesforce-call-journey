@@ -88,8 +88,8 @@ test('list and modal distinguish chat, voice, mixed, and empty records', () => {
     assert.equal(timeline.hasCalls, false);
     assert.match(template, /No contact center conversations linked to this record yet\./);
     timeline.records = [record('voice', 'Voice call')];
-    assert.equal(timeline.listTitle, 'Call Timeline');
-    assert.equal(timeline.callCountLabel, '1 call');
+    assert.equal(timeline.listTitle, 'Contact Center Timeline');
+    assert.equal(timeline.callCountLabel, '1 conversation');
     timeline.records = [record('chat', 'Live chat')];
     assert.equal(timeline.listTitle, 'Contact Center Timeline');
     assert.equal(timeline.callCountLabel, '1 conversation');

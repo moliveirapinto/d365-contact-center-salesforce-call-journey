@@ -134,12 +134,11 @@ export default class CallTimeline extends NavigationMixin(LightningElement) {
 
     get callCountLabel() {
         const n = this.calls.length;
-        const noun = this.calls.some((c) => c.isChat) ? 'conversation' : 'call';
-        return `${n} ${noun}${n === 1 ? '' : 's'}`;
+        return `${n} conversation${n === 1 ? '' : 's'}`;
     }
 
     get listTitle() {
-        return this.calls.length && !this.calls.some((c) => c.isChat) ? 'Call Timeline' : 'Contact Center Timeline';
+        return 'Contact Center Timeline';
     }
 
     get calls() {
