@@ -5,6 +5,7 @@ export default class CallRecordingModal extends LightningModal {
     @api url;
     @api label = 'Call recording & transcript';
     @api subtitle = 'Dynamics 365 Contact Center';
+    @api loadingMessage = 'Loading the call from Dynamics 365 Contact Center…';
     loading = true;
 
     handleLoad() {

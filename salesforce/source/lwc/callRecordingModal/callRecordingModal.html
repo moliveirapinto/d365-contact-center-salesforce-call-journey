@@ -6,7 +6,7 @@
         <div class="frame-wrap">
             <div class="loading" lwc:if={loading}>
                 <lightning-spinner alternative-text="Loading Dynamics 365" size="medium"></lightning-spinner>
-                <p>Loading the call from Dynamics 365 Contact Center…</p>
+                <p>{loadingMessage}</p>
             </div>
             <iframe src={url} title={label} class="frame" onload={handleLoad}
                 allow="autoplay; clipboard-write; microphone"></iframe>

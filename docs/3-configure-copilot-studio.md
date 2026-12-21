@@ -1,8 +1,8 @@
 # Step 3 — Send the conversation ID from Copilot Studio to Salesforce
 
-⏱ ~10 minutes · 👤 Maker/admin of your Copilot Studio IVR agent
+⏱ ~10 minutes · 👤 Maker/admin of your Copilot Studio IVR or chat agent
 
-Your IVR agent already knows the **Dynamics 365 conversation ID** of every call: Dynamics 365 Contact Center hands it over when the call starts. You just need to **(A)** make it available as a variable and **(B)** write it into the Salesforce Case your agent creates.
+Your IVR or chat agent receives the **Dynamics 365 conversation ID** when a conversation starts. You just need to **(A)** make it available as a variable and **(B)** write it into the Salesforce Case your agent creates.
 
 > **Why is this needed?** The Case is created by the IVR *during* the call, in Salesforce. The recording, transcript and quality evaluation live in Dynamics 365. The conversation ID is the only value both sides know, so writing it on the Case is what lets everything connect automatically.
 
@@ -62,6 +62,16 @@ Add one before the transfer:
 1. In your **Escalate** topic, before **Transfer conversation**, click **+** → **Add an action** → **Connector** → search **Salesforce** → **Create record**.
 2. Sign in with a Salesforce user that has the **D365 Contact Center Call Access** permission set.
 3. **Salesforce Object Type:** `Case`. Map at least *Subject*, *Origin* = `Phone`, *Supplied Phone* = `System.Activity.From.Name` (the caller's number), and **D365 Conversation ID** as above.
+
+### Chat and messaging agents
+
+Use the same **D365 Context Variables** topic and enable **External sources can set values** on `Global.msdyn_ConversationId` in the chat agent. In its Salesforce Create Case action, set **Origin** to `Chat` (or `Web`) and **D365 Conversation ID** to:
+
+```powerfx
+If(IsBlank(Global.msdyn_ConversationId), "", Text(Global.msdyn_ConversationId))
+```
+
+Apply the mapping to retry actions too, then save and publish. Any Origin other than `Phone` creates a chat conversation record; Caller Phone is not copied for chat. Make sure the chosen Origin is available in your Salesforce Case picklist.
 
 ### Optional: link the caller to a Contact
 

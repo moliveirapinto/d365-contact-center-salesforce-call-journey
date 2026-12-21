@@ -4,11 +4,13 @@
 
 You'll import **one zip file** into Dynamics 365, turn on one flow, and add one script to one form.
 
+> **1.4.0 validation pending:** Check that your environment's voice channel values match the flow's exclusions (`192370000` and `192440000`), and test voice and chat in a sandbox before production. This solution has not yet been import-tested or live-tested.
+
 ---
 
 ## 2.1 Import the solution
 
-1. Download **[`dynamics365/D365ContactCenterSalesforceCallJourney_1_3_0_0.zip`](../dynamics365/D365ContactCenterSalesforceCallJourney_1_3_0_0.zip)** (GitHub → **Download raw file**). Don't unzip it.
+1. Download **[`dynamics365/D365ContactCenterSalesforceCallJourney_1_4_0_0.zip`](../dynamics365/D365ContactCenterSalesforceCallJourney_1_4_0_0.zip)** (GitHub → **Download raw file**). Don't unzip it. To upgrade from 1.3.0.0, redeploy the Salesforce zip and import this solution over the existing solution.
 2. Go to **https://make.powerapps.com** and pick your **Contact Center environment** (top-right environment picker).
 3. Left menu → **Solutions** → **Import solution** → **Browse** → pick the zip → **Next**.
 4. You'll see **Connections** for two connection references:
@@ -29,7 +31,7 @@ You'll import **one zip file** into Dynamics 365, turn on one flow, and add one 
 3. If it says **Off**, click **Turn on**.
    *(If Turn on is greyed out: go back to the solution → **Connection references** → open each one → choose a connection → Save, then try again.)*
 
-**What this flow does:** when a voice conversation ends (*Wrap-up* or *Closed*), it reads the call's times, queue, agent, sentiment and the latest **AI quality evaluation**. Then it updates the Salesforce *Contact Center Call* record that has the same conversation ID. If no Salesforce record exists (e.g. calls that didn't come through the IVR), it simply stops, successfully.
+**What this flow does:** when a voice conversation ends (*Wrap-up* or *Closed*) or a chat/messaging conversation closes, it reads its times, queue, agent, sentiment and latest **AI quality evaluation**. It updates the Salesforce *Contact Center Call* record with the same conversation ID. Outbound voice calls retain their separate create/update path.
 
 ## 2.3 Add the Conversation form fix
 

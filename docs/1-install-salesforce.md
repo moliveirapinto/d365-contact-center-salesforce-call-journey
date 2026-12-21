@@ -35,7 +35,9 @@ Download **[`salesforce/D365ContactCenter_CallJourney_Salesforce.zip`](../salesf
 
    **Test Level:** in a **sandbox** you can pick `NoTestRun`. In **production**, leave the default (the package has no Apex code, so no tests are needed).
 7. Click **Next** → **Deploy**.
-8. Wait until the status shows **Succeeded** (usually under a minute). You should see about **49 components** deployed.
+8. Wait until the status shows **Succeeded** (usually under a minute). The manifest lists **14 top-level components**; Salesforce's deployment count also includes nested object metadata and may differ.
+
+To upgrade an existing installation, redeploy this zip, then import the 1.4.0.0 Dynamics solution over 1.3.0.0. Keep your existing settings and connections.
 
 > ❌ **Failed?** Workbench shows the failing component and the reason. The most common one: *"Field D365_Conversation_Id__c already exists"*, which means you already have a field with that name on Case. Rename your existing field or remove it from `package.xml`.
 
@@ -71,7 +73,7 @@ Nothing in the package is tied to a specific organization, region or time zone. 
 | India | `5.5` | *(blank)* | `IST` |
 | Australia (Sydney)† | `10` | *(blank)* | `AEST` |
 
-With these values a call title reads like **"Phone call received on Fri, Sep 25 · 9:24 PM ET"**. If you leave all three blank, titles use UTC (e.g. *"… 1:24 AM UTC"*).
+With these values a call title reads like **"Phone call received on Fri, Sep 25 · 9:24 PM ET"**; a chat title starts **"Chat received on"**. If you leave all three blank, titles use UTC (e.g. *"… 1:24 AM UTC"*).
 † Southern-hemisphere daylight saving isn't supported. Use your standard offset.
 
 > The **Call Journey card** doesn't use these settings. It always shows times in **each user's own Salesforce time zone and language** (their personal settings).
@@ -104,7 +106,7 @@ With these values a call title reads like **"Phone call received on Fri, Sep 25 
 | **Contact Center Call** object (+ tab) | Setup → Object Manager → Contact Center Call. Add the tab to your console app's navigation if you like. |
 | **D365 Conversation ID** and **Call Recording & Transcript** fields | Object Manager → Case → Fields & Relationships |
 | **Case Highlights with Call Recording** compact layout | Object Manager → Case → Compact Layouts |
-| **D365 Contact Center - Create Call from IVR case** flow (active) | Setup → Flows |
+| **D365 Contact Center - Create Call from IVR or chat agent case** flow (active) | Setup → Flows |
 | **Contact Center Call Page** (the default page for call records) | Setup → Lightning App Builder |
 | **Call Timeline** and **Call Recording Modal** components | Setup → Lightning Components |
 | **Trusted URLs** `https://*.dynamics.com` and `https://ccaas-embed-prod.azureedge.net` | Setup → Trusted URLs |
