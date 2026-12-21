@@ -82,6 +82,19 @@ test('voice keeps its caller, wording, and missing-channel fallback', () => {
     assert.equal(timeline.toView(record('no-phone', 'Voice call')).customer, null);
 });
 
+test('emoji-prefixed record names are preserved without duplicating titles', () => {
+    const { timeline } = setup();
+    for (const [channel, name, header] of [
+        ['Chat', '💬 Chat received on Thu, Jan 1', 'Inbound chat'],
+        ['Voice call', '📞 Phone call received on Thu, Jan 1', 'Inbound voice call']
+    ]) {
+        const view = timeline.toView(record('id', channel, { Name: name }));
+        assert.equal(view.name, name);
+        assert.equal(view.headerTitle, header);
+    }
+    assert.match(template, /title=\{c\.name\}/);
+});
+
 test('list and modal distinguish chat, voice, mixed, and empty records', () => {
     const { timeline, getModal } = setup();
     assert.equal(timeline.listTitle, 'Contact Center Timeline');

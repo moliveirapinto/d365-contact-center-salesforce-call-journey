@@ -52,7 +52,7 @@ This project connects the two, so conversations linked to a Case show up in Sale
 
 | Feature | What the agent sees |
 |---|---|
-| **Contact Center Call record** | One record per Case-linked call or chat. Voice titles start *"Phone call received on"*; chat titles start *"Chat received on"*. It's linked to the Case and the Contact. |
+| **Contact Center Call record** | One record per Case-linked call or chat. New voice titles start *"📞 Phone call received on"*; chat titles start *"💬 Chat received on"*. It's linked to the Case and the Contact. |
 | **Call Journey card** | A channel-aware timeline with virtual agent, queue, human agent, durations and sentiment. Chat uses customer and handle-time labels. |
 | **Recording & transcript / Transcript button** | Open a pop-up **inside Salesforce** showing the Dynamics 365 conversation, transcript, available recording and **Quality Evaluation** side pane. |
 | **Case link** | A *"Call Recording & Transcript"* link on the Case (optional; you add it to your Case layout). |
@@ -390,7 +390,7 @@ PHASE 7 - OPTIONAL CASE EXTRAS (only the ones I said yes to; docs/1-install-sale
 Do not change anything else on those layouts or pages.
 
 PHASE 8 - END-TO-END TEST (docs/4-test-and-troubleshoot.md)
-For each configured chat channel, also start a real chat, create a Case with Origin Chat or Web and the conversation ID, transfer, exchange messages, and close it. Verify the Salesforce record has Channel Chat, a "Chat received on" title, no Caller Phone, and eventually Completed with available metrics. Open Transcript and check the messages and available quality evaluation.
+For each configured chat channel, also start a real chat, create a Case with Origin Chat or Web and the conversation ID, transfer, exchange messages, and close it. Verify the Salesforce record has Channel Chat, a "💬 Chat received on" title, no Caller Phone, and eventually Completed with available metrics. Open Transcript and check the messages and available quality evaluation.
 If voice is in scope, ask me to call my Contact Center number, ask the IVR for an agent, answer in the Dynamics 365 widget inside Salesforce, talk briefly, end the call and close the conversation. Do not create fake data. (Only if I cannot place a call right now, offer the Salesforce-only SMOKE TEST below, and run it only after my explicit yes.) Then check, read-only:
 - A new Case exists with the conversation id filled: SELECT CaseNumber, D365_Conversation_Id__c FROM Case ORDER BY CreatedDate DESC LIMIT 5
 - Within seconds a Contact_Center_Call__c record exists, linked to that Case, with status In progress: SELECT Id, Name FROM Contact_Center_Call__c ORDER BY CreatedDate DESC LIMIT 5, then open it.
@@ -401,7 +401,7 @@ SMOKE TEST (optional, Salesforce only, needs my explicit yes; it creates two cle
 2. Wait about 15 seconds, then run: SELECT Id, Name, Status__c, Direction__c FROM Contact_Center_Call__c WHERE Conversation_Id__c='00000000-0000-0000-0000-installtest01'. Expect exactly one row, status In progress, whose Name ends with my time zone label (for example "ET"). That proves the flow, the settings and the permission set work.
 3. Optionally open that call record in Salesforce to see the Call Journey card and the Recording & transcript button (the pop-up cannot play anything for a fake conversation id; that is expected).
 4. Delete both test records: sf data delete record --sobject Contact_Center_Call__c --record-id <id> and sf data delete record --sobject Case --record-id <id>. Confirm that no row with that conversation id and no Case with a Subject starting "ZZ TEST" remains.
-For a chat smoke test, with my approval create a separate Case with Origin=Chat and a different fake conversation ID. Check that exactly one matching record has Channel__c=Chat, Name starting "Chat received on", and blank Caller_Phone__c. Delete both test records afterward. This tests Salesforce only, not Dynamics sync or the transcript.
+For a chat smoke test, with my approval create a separate Case with Origin=Chat and a different fake conversation ID. Check that exactly one matching record has Channel__c=Chat, Name starting "💬 Chat received on", and blank Caller_Phone__c. Delete both test records afterward. This tests Salesforce only, not Dynamics sync or the transcript.
 If something is missing, use the Troubleshooting section of the README and docs/4-test-and-troubleshoot.md. Look first at the sync flow's run history in Power Automate, then at Setup > Paused and Failed Flow Interviews in Salesforce. Report what you find. Do not change anything else without asking me.
 
 STOP AND ASK ME WHENEVER
@@ -424,6 +424,14 @@ Give me a table with every phase and its result, then: (1) anything I still have
 | **4** | Both | [Connect, test & troubleshoot](docs/4-test-and-troubleshoot.md) | 5 min |
 
 > 💡 Do them **in order**. Step 3 needs the Salesforce field from step 1, and step 4 needs the app ID from step 2.
+
+### Point the package to your Dynamics 365 org
+
+1. In Salesforce, go to **Setup → Custom Settings → D365 Contact Center Settings → Manage** and set **Dynamics 365 URL** (`Org_Url__c`) to `https://<yourorg>.crm.dynamics.com`.
+2. Go to **Setup → Call Centers → your D365 call center** and set **CTI Adapter URL** to `https://ccaas-embed-prod.azureedge.net/widget/index.html?dynamicsUrl=https://<yourorg>.crm.dynamics.com/`.
+3. In the custom settings, update **Call Review App ID** to the app ID from the new Dynamics org ([Step 2.5](docs/2-install-dynamics365.md#25-copy-the-app-id-into-salesforce)).
+
+Both URLs must reference the same Dynamics org; otherwise the Contact Center Workspace panel can show **Access Denied**. Use your actual regional Dynamics hostname if different.
 
 ---
 
@@ -480,6 +488,11 @@ Give me a table with every phase and its result, then: (1) anything I still have
 | **Show calls on the Case or Contact page** | Lightning App Builder → drag **Call Timeline (D365 Contact Center)** onto the Case or Contact record page. It lists all calls for that record. |
 | **Use a different D365 app in the pop-up** | Put that app's ID in the Salesforce custom setting (**Call Review App ID**), or leave it blank to use the user's default app. |
 | **Rename labels / fields** | Everything is unmanaged, so edit it freely in Setup. |
+
+## Changelog
+
+- **1.4.1:** New Case-created voice and chat titles use 📞 and 💬 prefixes to distinguish them in the Case feed. Redeploy the Salesforce ZIP; the Dynamics 365 1.4.0.0 solution is unchanged. Existing record titles are not renamed.
+- **1.4.0:** Added chat and messaging support alongside voice.
 
 ---
 

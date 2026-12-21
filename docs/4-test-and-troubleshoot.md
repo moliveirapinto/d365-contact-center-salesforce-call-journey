@@ -4,7 +4,7 @@
 
 1. **Call your Contact Center number.** Talk to the IVR and ask for an agent.
 2. In **Salesforce**, the IVR creates a **Case**. Within a few seconds, a **Contact Center Call** record appears, linked to the Case (look in the Case's *Contact Center Calls* related list, or the *Contact Center Calls* tab).
-   Its title looks like: *Phone call received on Fri, Sep 25 · 9:24 PM ET*, status **In progress**.
+   Its title looks like: *📞 Phone call received on Fri, Sep 25 · 9:24 PM ET*, status **In progress**.
 3. **Answer** the call in the D365 widget, talk for a bit, then **end** the call and close the conversation.
 4. About **1–2 minutes** later, open the call record. The **Call Journey** card now shows the queue, the agent, talk/wait time and sentiment, with status **Completed**. The quality score fields fill in once D365 has produced the evaluation.
 5. Click **Recording & transcript**. A large pop-up opens with the Dynamics 365 conversation: audio player, transcript, summary, and on the right the **Quality Evaluation** pane.
@@ -14,7 +14,7 @@
 ### Chat end-to-end test
 
 1. Start a live chat through your configured Dynamics 365 channel and have the chat Copilot Studio agent create a Salesforce Case with Origin `Chat` (or `Web`) and the real conversation ID.
-2. Verify the Case's conversation record has Channel `Chat`, a title beginning **Chat received on**, and no Caller Phone.
+2. Verify the Case's conversation record has Channel `Chat`, a title beginning **💬 Chat received on**, and no Caller Phone.
 3. Transfer to an agent, exchange messages, end and close the conversation. After the sync runs, verify **Completed**, queue, agent, available times, sentiment and quality score. Availability depends on the conversation and evaluation.
 4. Open **Transcript** on the timeline and verify the chat transcript and available evaluation in the review app.
 
@@ -28,11 +28,15 @@ FROM Contact_Center_Call__c
 WHERE Conversation_Id__c = '00000000-0000-0000-0000-chat-test-01'
 ```
 
-Expect exactly one record, Channel `Chat`, a Name beginning `Chat received on`, blank Caller Phone, and status `In progress`. The fake ID cannot open a real transcript or exercise the Dynamics sync. Delete the test conversation record and Case afterward.
+Expect exactly one record, Channel `Chat`, a Name beginning `💬 Chat received on`, blank Caller Phone, and status `In progress`. The fake ID cannot open a real transcript or exercise the Dynamics sync. Delete the test conversation record and Case afterward.
 
 ---
 
 ## 4.2 Troubleshooting
+
+### A chat Case also gets a phone-call item
+
+Another older Case-create flow may be creating call records. Find that flow in **Setup → Flows** and add the entry condition **Case Origin = Phone** so it does not create phone-call items for chat Cases.
 
 ### Nothing is created in Salesforce
 

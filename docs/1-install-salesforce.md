@@ -41,6 +41,14 @@ To upgrade an existing installation, redeploy this zip, then import the 1.4.0.0 
 
 > ❌ **Failed?** Workbench shows the failing component and the reason. The most common one: *"Field D365_Conversation_Id__c already exists"*, which means you already have a field with that name on Case. Rename your existing field or remove it from `package.xml`.
 
+### Point the package to your Dynamics 365 org
+
+1. In Salesforce, open **Setup → Custom Settings → D365 Contact Center Settings → Manage** and set **Dynamics 365 URL** (`Org_Url__c`) to `https://<yourorg>.crm.dynamics.com`.
+2. Open **Setup → Call Centers → your D365 call center** and set **CTI Adapter URL** to `https://ccaas-embed-prod.azureedge.net/widget/index.html?dynamicsUrl=https://<yourorg>.crm.dynamics.com/`.
+3. Set **Call Review App ID** in the custom settings to the app ID from the new Dynamics org ([Step 2.5](2-install-dynamics365.md#25-copy-the-app-id-into-salesforce)).
+
+Both URLs must reference the same Dynamics org, or the Contact Center Workspace panel can show **Access Denied**. Substitute your actual regional Dynamics hostname if different.
+
 ## 1.3 Tell Salesforce where your Dynamics 365 is (and your time zone)
 
 Nothing in the package is tied to a specific organization, region or time zone. You enter your own values once:
@@ -73,7 +81,7 @@ Nothing in the package is tied to a specific organization, region or time zone. 
 | India | `5.5` | *(blank)* | `IST` |
 | Australia (Sydney)† | `10` | *(blank)* | `AEST` |
 
-With these values a call title reads like **"Phone call received on Fri, Sep 25 · 9:24 PM ET"**; a chat title starts **"Chat received on"**. If you leave all three blank, titles use UTC (e.g. *"… 1:24 AM UTC"*).
+With these values a new call title reads like **"📞 Phone call received on Fri, Sep 25 · 9:24 PM ET"**; a chat title starts **"💬 Chat received on"**. If you leave all three blank, titles use UTC (e.g. *"… 1:24 AM UTC"*).
 † Southern-hemisphere daylight saving isn't supported. Use your standard offset.
 
 > The **Call Journey card** doesn't use these settings. It always shows times in **each user's own Salesforce time zone and language** (their personal settings).
