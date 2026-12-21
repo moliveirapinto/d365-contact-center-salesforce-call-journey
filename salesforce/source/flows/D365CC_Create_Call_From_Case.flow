@@ -86,7 +86,7 @@
     <formulas>
         <name>fTitle</name>
         <dataType>String</dataType>
-        <expression>IF({!fIsChat}, &quot;Chat received on &quot;, &quot;Phone call received on &quot;) &amp;
+        <expression>IF({!fIsChat}, &quot;💬 Chat received on &quot;, &quot;📞 Phone call received on &quot;) &amp;
 CASE(WEEKDAY({!fLocalDate}), 1, &quot;Sun&quot;, 2, &quot;Mon&quot;, 3, &quot;Tue&quot;, 4, &quot;Wed&quot;, 5, &quot;Thu&quot;, 6, &quot;Fri&quot;, &quot;Sat&quot;) &amp; &quot;, &quot; &amp;
 CASE(MONTH({!fLocalDate}), 1, &quot;Jan&quot;, 2, &quot;Feb&quot;, 3, &quot;Mar&quot;, 4, &quot;Apr&quot;, 5, &quot;May&quot;, 6, &quot;Jun&quot;, 7, &quot;Jul&quot;, 8, &quot;Aug&quot;, 9, &quot;Sep&quot;, 10, &quot;Oct&quot;, 11, &quot;Nov&quot;, &quot;Dec&quot;) &amp; &quot; &quot; &amp;
 TEXT(DAY({!fLocalDate})) &amp; &quot; · &quot; &amp;
