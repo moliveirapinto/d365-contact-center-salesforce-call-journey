@@ -1,16 +1,18 @@
-# Dynamics 365 Contact Center ✕ Salesforce — Call Journey
+# Dynamics 365 Contact Center ✕ Salesforce — Call and Chat Journey
 
-**Your agents work in Salesforce. Your calls run on Dynamics 365 Contact Center.**
-This project connects the two, so every phone call shows up in Salesforce with its full story:
+**Your agents work in Salesforce. Your calls and chats run on Dynamics 365 Contact Center.**
+This project connects the two, so conversations linked to a Case show up in Salesforce with their full story:
 
 - when it came in
-- how long the virtual agent (IVR) handled it
-- how long the caller waited
+- how long the virtual agent handled it
+- how long the customer waited
 - who answered
 - how the customer felt
-- one click to **play the recording, read the transcript and see the AI quality evaluation**, without leaving Salesforce
+- one click to **play the call recording or read the chat transcript and see the AI quality evaluation**, without leaving Salesforce
 
-> 🧩 Everything in this repo is **ready to install**: one `.zip` for Salesforce, one `.zip` for Dynamics 365, and two small changes in Copilot Studio. No coding required. Prefer to hand it over? [Let an AI assistant install it for you](#let-an-ai-assistant-install-it-for-you) by pasting one prompt.
+> 🧩 This repo provides one `.zip` for Salesforce, one `.zip` for Dynamics 365, and two small changes in Copilot Studio. Prefer to hand it over? [Let an AI assistant install it for you](#let-an-ai-assistant-install-it-for-you) by pasting one prompt.
+
+> **1.4.0 validation pending:** Verify the Dynamics channel codes and test both voice and chat in a sandbox before deploying. The 1.4.0 solution has not been import-tested or live-tested.
 
 ## What it looks like
 
@@ -50,9 +52,9 @@ This project connects the two, so every phone call shows up in Salesforce with i
 
 | Feature | What the agent sees |
 |---|---|
-| **Contact Center Call record** | One record per phone call, created automatically when the IVR opens a Case. Title reads like *"Phone call received on Fri, Sep 25 · 9:24 PM ET"*. It's linked to the Case and the Contact. |
-| **Call Journey card** | A visual timeline on top of the call record: *Call received → Virtual agent → Queue → Agent answered → Call ended*, with the call's date and time, status, durations, sentiment and the caller's number. Same design as the ServiceNow version. |
-| **Recording & transcript button** | Open a large pop-up **inside Salesforce** showing the Dynamics 365 conversation: audio player, transcript, AI summary, call metrics and the **Quality Evaluation** side pane. |
+| **Contact Center Call record** | One record per Case-linked call or chat. Voice titles start *"Phone call received on"*; chat titles start *"Chat received on"*. It's linked to the Case and the Contact. |
+| **Call Journey card** | A channel-aware timeline with virtual agent, queue, human agent, durations and sentiment. Chat uses customer and handle-time labels. |
+| **Recording & transcript / Transcript button** | Open a pop-up **inside Salesforce** showing the Dynamics 365 conversation, transcript, available recording and **Quality Evaluation** side pane. |
 | **Case link** | A *"Call Recording & Transcript"* link on the Case (optional; you add it to your Case layout). |
 | **Call details** | Queue, agent, talk/wait/handle time, sentiment and quality score, filled in automatically when the call ends. |
 
@@ -62,11 +64,11 @@ This project connects the two, so every phone call shows up in Salesforce with i
 |---|---|
 | **Contact Center Call Review** app | A lightweight, full-screen conversation viewer, used by the Salesforce pop-up. |
 | **Evaluation Details pane fix** | Fixes Microsoft's *"Error loading control"* in the Quality Evaluation side pane (see [why](#why-the-evaluation-pane-fix-is-needed)). |
-| **Sync flow** (Power Automate) | When a voice call ends, it sends the call metrics and the AI quality evaluation to the matching Salesforce call record. |
+| **Sync flow** (Power Automate) | When a voice call ends or a chat/messaging conversation closes, it sends available metrics and AI quality evaluation to the matching Salesforce record. |
 
-### In Copilot Studio (your IVR agent)
+### In Copilot Studio (your IVR or chat agent)
 
-The IVR agent writes the **Dynamics 365 conversation ID** into the Salesforce Case it creates. That one value is what ties everything together.
+The agent writes the **Dynamics 365 conversation ID** into the Salesforce Case it creates. Use Origin `Phone` for voice and `Chat` or `Web` for chat; any non-Phone Origin is treated as chat.
 
 ---
 
@@ -75,20 +77,20 @@ The IVR agent writes the **Dynamics 365 conversation ID** into the Salesforce Ca
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Caller
-    participant IVR as Copilot Studio IVR<br/>(D365 Contact Center voice)
+    actor Caller as Customer
+    participant IVR as Copilot Studio agent<br/>(voice or chat)
     participant SF as Salesforce
     participant Agent as Agent (Salesforce console<br/>+ D365 CTI widget)
     participant D365 as Dynamics 365<br/>Contact Center
 
-    Caller->>IVR: Calls your number
-    IVR->>SF: Creates Case (+ D365 Conversation ID)
+    Caller->>IVR: Starts call or chat
+    IVR->>SF: Creates Case (+ Origin and D365 Conversation ID)
     SF->>SF: Flow creates "Contact Center Call" record
-    IVR->>Agent: Escalates call to a human
-    Agent->>Caller: Talks to the customer
-    Note over D365: Call ends → recording, transcript,<br/>AI quality evaluation are produced
-    D365->>SF: Sync flow updates the call record<br/>(times, queue, agent, sentiment, quality)
-    Agent->>SF: Opens call record → Recording & transcript
+    IVR->>Agent: Escalates conversation to a human
+    Agent->>Caller: Assists the customer
+    Note over D365: Conversation closes → transcript,<br/>recording (voice) and evaluation
+    D365->>SF: Sync flow updates the conversation record<br/>(times, queue, agent, sentiment, quality)
+    Agent->>SF: Opens record → Recording & transcript / Transcript
     SF->>D365: Pop-up shows the D365 conversation<br/>(recording · transcript · evaluation)
 ```
 
@@ -99,7 +101,7 @@ flowchart LR
     end
     subgraph SF[Salesforce]
         C[Case<br/>D365_Conversation_Id__c]
-        F1[[Flow: Create Call from IVR case]]
+        F1[[Flow: Create Call from IVR or chat agent case]]
         CCC[Contact Center Call<br/>Conversation_Id__c]
         UI[Call Journey card<br/>+ Recording pop-up]
     end
@@ -109,9 +111,9 @@ flowchart LR
         F2[[Flow: Sync ended calls]]
         APP[Call Review app<br/>+ pane fix]
     end
-    V -- written by IVR --> C
+    V -- written by agent --> C
     C --> F1 --> CCC --> UI
-    LW -- call ends --> F2
+    LW -- conversation closes --> F2
     QE --> F2
     F2 -- upsert by Conversation ID --> CCC
     UI -- iframe --> APP --> LW
@@ -125,9 +127,9 @@ You need:
 
 | ✔ | Requirement |
 |---|---|
-| ☐ | **Dynamics 365 Contact Center** with a **voice** channel, and a **Copilot Studio agent** answering calls (the IVR) |
+| ☐ | **Dynamics 365 Contact Center** with the required voice and/or chat/messaging channel, and a **Copilot Studio agent** handling those conversations |
 | ☐ | The **Dynamics 365 Contact Center for Salesforce** integration (the CTI widget inside the Salesforce console) already working |
-| ☐ | Your Copilot Studio IVR **creates a Salesforce Case** before handing the call to an agent (Salesforce connector → *Create record*). If yours doesn't yet, the Copilot Studio guide shows the one action to add. |
+| ☐ | Your Copilot Studio agent **creates a Salesforce Case** before handing the conversation to an agent (Salesforce connector → *Create record*). If yours doesn't yet, the Copilot Studio guide shows the one action to add. |
 | ☐ | **Salesforce**: a System Administrator login (a **sandbox** is recommended for your first try) |
 | ☐ | **Dynamics 365 / Power Platform**: System Administrator or System Customizer in the Contact Center environment |
 | ☐ | *(Optional)* **Quality evaluation** enabled in Dynamics 365 Contact Center, if you want quality scores |
@@ -271,14 +273,14 @@ START with STEP 0.
 
 ## Let an AI assistant install it for you
 
-You do not need a Salesforce org first: if you have none, the assistant creates a free Developer Edition with you (PHASE 0B). Copy the whole prompt below into an AI assistant that can work in a browser and/or run commands (for example **Claude** with computer or browser use, **Claude Code**, or a similar agent). It asks you a few questions, installs everything in the right order (Salesforce, Dynamics 365, Copilot Studio), checks each step and finishes with a test call. If your assistant cannot operate a browser, the prompt switches to a guided mode where it walks you through each click.
+You do not need a Salesforce org first: if you have none, the assistant creates a free Developer Edition with you (PHASE 0B). Copy the prompt below into an AI assistant that can work in a browser and/or run commands. It installs Salesforce, Dynamics 365 and Copilot Studio in order, then tests the requested channels.
 
 **You stay in control:** you sign in yourself (including MFA), and the assistant stops and asks whenever something is not as expected or before anything that affects live calls.
 
 > ✅ **Nothing to edit.** Paste the prompt exactly as it is. The assistant starts by **asking you** for what it needs: your Salesforce org (sandbox or production), your Dynamics 365 environment URL, your time zone, which users get access and the name of your Copilot Studio agent. Have those ready. Anything written in `<angle brackets>` or with an example value (such as `contoso.crm.dynamics.com`) is filled in by the assistant from your answers. You never type passwords: you sign in yourself in the browser, including MFA.
 
 ````text
-You are an installation engineer. Install the community package "Dynamics 365 Contact Center x Salesforce Call Journey" for me, end to end, carefully and safely. It has three parts that must be done IN ORDER: Salesforce, then Dynamics 365, then Copilot Studio.
+You are an installation engineer. Install the community package "Dynamics 365 Contact Center x Salesforce Call and Chat Journey" for me, end to end, carefully and safely. It has three parts that must be done IN ORDER: Salesforce, then Dynamics 365, then Copilot Studio.
 
 SOURCE
 Repository: https://github.com/moliveirapinto/d365-contact-center-salesforce-call-journey
@@ -286,7 +288,7 @@ README (source of truth): https://raw.githubusercontent.com/moliveirapinto/d365-
 Step guides: docs/1-install-salesforce.md, docs/2-install-dynamics365.md, docs/3-configure-copilot-studio.md, docs/4-test-and-troubleshoot.md (same repository, main branch).
 Files:
   A) Salesforce package (do NOT unzip): https://raw.githubusercontent.com/moliveirapinto/d365-contact-center-salesforce-call-journey/main/salesforce/D365ContactCenter_CallJourney_Salesforce.zip
-  B) Dynamics 365 solution (do NOT unzip): https://raw.githubusercontent.com/moliveirapinto/d365-contact-center-salesforce-call-journey/main/dynamics365/D365ContactCenterSalesforceCallJourney_1_3_0_0.zip
+  B) Dynamics 365 solution (do NOT unzip): https://raw.githubusercontent.com/moliveirapinto/d365-contact-center-salesforce-call-journey/main/dynamics365/D365ContactCenterSalesforceCallJourney_1_4_0_0.zip
   C) Copilot Studio topic: https://raw.githubusercontent.com/moliveirapinto/d365-contact-center-salesforce-call-journey/main/copilot-studio/d365-context-variables-topic.yaml
 Read the README and the four step guides first. If they and this prompt disagree, follow the repository and tell me.
 
@@ -304,10 +306,10 @@ PHASE 0 - QUESTIONS (ask all in one message, then wait)
 2. Dynamics 365: the Contact Center environment URL (for example https://contoso.crm.dynamics.com) and the environment's name as shown in Power Apps.
 3. Time zone for call titles, as three values: standard-time offset from UTC in hours (for example -5), daylight saving rule (US, EU, or blank if none) and a short label (for example ET). Common values: US Eastern -5/US/ET; US Central -6/US/CT; US Mountain -7/US/MT; US Pacific -8/US/PT; Brazil -3/blank/BRT; UK and Ireland 0/EU/GMT; Central Europe 1/EU/CET; India 5.5/blank/IST; Sydney 10/blank/AEST. Blank for all three means UTC.
 4. Salesforce users who need the permission set "D365 Contact Center Call Access": (a) every agent who uses the Salesforce console, (b) the Salesforce user the Copilot Studio agent uses to create Cases, (c) the Salesforce user for the Power Automate connection (often an integration user). Give me usernames.
-5. Copilot Studio: the name of the IVR agent. Does it already create a Salesforce Case (Salesforce connector, "Create record", object Case) before transferring to a human agent? Is this agent used by LIVE callers right now?
+5. Copilot Studio: which voice and/or chat agents are in scope? Does each create a Salesforce Case (Salesforce connector, "Create record", object Case) before transferring to a human agent? Are they used by LIVE customers right now?
 6. Which Dataverse security roles do the agents have (for example Omnichannel agent, Customer Service Representative, Quality Manager)? The Contact Center Call Review app will be shared with them.
 7. Optional Case extras, yes or no each: (a) "Call Recording & Transcript" link in the Case header (compact layout), (b) a Contact Center Calls related list on Case and Contact, (c) the Call Timeline component on the Case page.
-8. Confirm I can sign in to: (a) Salesforce as a System Administrator, (b) Power Apps with System Administrator or System Customizer in the Contact Center environment, (c) Copilot Studio as a maker of the IVR agent. Also confirm the Dynamics 365 Contact Center widget (CTI) already works inside the Salesforce console, and that Contact Center has a voice channel.
+8. Confirm I can sign in to: (a) Salesforce as a System Administrator, (b) Power Apps with System Administrator or System Customizer in the Contact Center environment, (c) Copilot Studio as maker of the agents. Confirm the Dynamics 365 Contact Center widget works in Salesforce and the requested voice/chat channels are configured.
 
 PHASE 0B - CREATE A FREE SALESFORCE DEVELOPER EDITION ORG (only if I have no org; otherwise skip)
 1. Open https://developer.salesforce.com/signup in the browser. If the page has moved, search for "Salesforce Developer Edition sign up". No credit card is needed; if one is requested, STOP and tell me.
@@ -317,15 +319,15 @@ PHASE 0B - CREATE A FREE SALESFORCE DEVELOPER EDITION ORG (only if I have no org
 5. Check the app launcher (nine dots) for "Service Console"; if missing, Setup > App Manager must list it. Tell me the org is for testing only (no real customer data) and that Salesforce may delete an unused Developer Edition org.
 
 PHASE 1 - PREFLIGHT
-1. Download files A, B and C. Expected sizes: A 24,975 bytes, B 13,614 bytes (different only if the README names newer files). A must be a valid zip whose first entry is package.xml; B a valid zip containing solution.xml, customizations.xml, a Workflows/*.json file and a WebResources/ file.
+1. Download files A, B and C. A must be a valid zip with package.xml at the root; B must contain solution.xml, customizations.xml, a Workflows/*.json file and a WebResources/ file.
 2. Salesforce, once I have signed in: check that the object Contact_Center_Call__c and the field Case.D365_Conversation_Id__c do NOT exist yet. Check the field with the Tooling API, not with "sf sobject describe" (describe hides fields the user has no permission for): sf data query --use-tooling-api -q "SELECT DeveloperName FROM CustomField WHERE EntityDefinition.QualifiedApiName='Case' AND DeveloperName LIKE 'D365%'". If they exist, an earlier version may be installed: STOP, tell me, and ask whether to upgrade over it.
 3. Power Apps, once signed in to the right environment: confirm it has the table "Conversation" (logical name msdyn_ocliveworkitem). If not, STOP. Check whether the solution "D365 Contact Center - Salesforce Call Journey" (unique name D365ContactCenterSalesforceCallJourney) already exists; if it does, tell me its version and ask before importing over it.
 
 PHASE 2 - SALESFORCE PACKAGE (docs/1-install-salesforce.md)
 1. Preferred, with the Salesforce CLI: sign in with "sf org login web --alias <alias>" (add --instance-url https://test.salesforce.com for a sandbox); I complete the sign-in in the browser.
 2. VALIDATE FIRST, changing nothing: sf project deploy start --metadata-dir <path to the downloaded file A> --single-package --target-org <alias> --dry-run --wait 10
-   Expect Succeeded with 49 components and 0 errors. If it fails, STOP and show me the failing component and reason. A known cause is "Field D365_Conversation_Id__c already exists": I must rename my own field first.
-3. After I approve, run the same command WITHOUT --dry-run (same file path). Leave the test level at its default (the package has no Apex code). Expect Succeeded, 49 components.
+   Expect Succeeded and 0 errors. The manifest lists 14 top-level components; Salesforce may count nested components separately. If it fails, STOP and show me the failing component and reason. A known cause is "Field D365_Conversation_Id__c already exists": I must rename my own field first.
+3. After I approve, run the same command WITHOUT --dry-run (same file path). Leave the test level at its default (the package has no Apex code). Expect Succeeded.
 4. No CLI? Use Workbench (https://workbench.developerforce.com): choose Sandbox or Production, log in, migration > Deploy, choose file A, tick "Rollback On Error" and "Single Package", Next, Deploy, wait for Succeeded.
 5. Verify and report each item: objects Contact_Center_Call__c and D365_Contact_Center_Settings__c exist; Case has fields D365_Conversation_Id__c and D365_Call_Recording__c (check them with the Tooling API query from Phase 1; "sf sobject describe Case" will NOT list them until the permission set is assigned in Phase 4, which is normal); the flow D365CC_Create_Call_From_Case is ACTIVE (Tooling API: SELECT DeveloperName, ActiveVersionId FROM FlowDefinition WHERE DeveloperName='D365CC_Create_Call_From_Case', ActiveVersionId must not be empty); the permission set D365_Contact_Center_Call_Access exists; the two Trusted URLs are active: D365_Contact_Center (https://*.dynamics.com) and D365_CCaaS_Embed (https://ccaas-embed-prod.azureedge.net, which the D365 Contact Center panel in the Salesforce console needs) (SELECT DeveloperName, IsActive, EndpointUrl FROM CspTrustedSite WHERE DeveloperName IN ('D365_Contact_Center','D365_CCaaS_Embed')).
 
@@ -356,7 +358,7 @@ PHASE 5 - DYNAMICS 365 (docs/2-install-dynamics365.md)
 7. Put it into Salesforce: run the Phase 3 Apex again with one more line, s.App_Id__c = '<app id>'; keep the other values, upsert, then re-run the verification query and confirm App_Id__c is set.
 
 PHASE 6 - COPILOT STUDIO (docs/3-configure-copilot-studio.md)
-Ask me to sign in at https://copilotstudio.microsoft.com and open the IVR agent I named.
+Ask me to sign in at https://copilotstudio.microsoft.com and open each voice or chat agent I named.
 A) Make the conversation id available.
    1. Topics > Add a topic > From blank, name it exactly: D365 Context Variables. (If a topic with that name exists, open it instead of creating another.)
    2. Top right ... > Open code editor, and replace everything with file C exactly:
@@ -377,8 +379,8 @@ B) Write it into the Case.
    1. Find the action that creates the Salesforce Case: Salesforce connector, "Create record", object type Case. It is usually in the Escalate topic before "Transfer conversation".
    2. Refresh the action so it sees the new Salesforce field (the action's ... menu > Refresh, or re-select object type Case).
    3. Add the input "D365 Conversation ID" and set its value, in Formula (fx) mode, to exactly: If(IsBlank(Global.msdyn_ConversationId), "", Text(Global.msdyn_ConversationId))
-   4. Do the same in any retry "Create record" action for Case in the same flow. Change no other input.
-   5. If the agent creates NO Case at all: STOP and ask me. Adding one changes how live calls behave. Only if I say yes, add the action before Transfer conversation per docs/3-configure-copilot-studio.md (object Case; Subject; Origin = Phone; Supplied Phone = Text(System.Activity.From.Name); D365 Conversation ID as above) using a Salesforce user that has the permission set.
+   4. Do the same in any retry "Create record" action for Case in the same flow. For chat agents set Origin to Chat or Web; Phone remains voice and every other Origin is treated as chat. Do not map the chat customer identifier as a phone number.
+   5. If the agent creates NO Case at all: STOP and ask me. Adding one changes how live conversations behave. Only if I say yes, add the action before Transfer conversation per docs/3-configure-copilot-studio.md (object Case; Subject; Origin = Phone for voice or Chat/Web for chat; Supplied Phone only for voice; D365 Conversation ID as above) using a Salesforce user that has the permission set.
 C) Save. Then, BEFORE publishing, tell me the agent is used by live callers (if it is) and ask for my explicit "yes, publish". Publish. Confirm the publish succeeded.
 
 PHASE 7 - OPTIONAL CASE EXTRAS (only the ones I said yes to; docs/1-install-salesforce.md section 1.5)
@@ -388,7 +390,8 @@ PHASE 7 - OPTIONAL CASE EXTRAS (only the ones I said yes to; docs/1-install-sale
 Do not change anything else on those layouts or pages.
 
 PHASE 8 - END-TO-END TEST (docs/4-test-and-troubleshoot.md)
-Ask me to call my Contact Center number, ask the IVR for an agent, answer in the Dynamics 365 widget inside Salesforce, talk briefly, end the call and close the conversation. Do not create fake data. (Only if I cannot place a call right now, offer the Salesforce-only SMOKE TEST below, and run it only after my explicit yes.) Then check, read-only:
+For each configured chat channel, also start a real chat, create a Case with Origin Chat or Web and the conversation ID, transfer, exchange messages, and close it. Verify the Salesforce record has Channel Chat, a "Chat received on" title, no Caller Phone, and eventually Completed with available metrics. Open Transcript and check the messages and available quality evaluation.
+If voice is in scope, ask me to call my Contact Center number, ask the IVR for an agent, answer in the Dynamics 365 widget inside Salesforce, talk briefly, end the call and close the conversation. Do not create fake data. (Only if I cannot place a call right now, offer the Salesforce-only SMOKE TEST below, and run it only after my explicit yes.) Then check, read-only:
 - A new Case exists with the conversation id filled: SELECT CaseNumber, D365_Conversation_Id__c FROM Case ORDER BY CreatedDate DESC LIMIT 5
 - Within seconds a Contact_Center_Call__c record exists, linked to that Case, with status In progress: SELECT Id, Name FROM Contact_Center_Call__c ORDER BY CreatedDate DESC LIMIT 5, then open it.
 - 1 to 2 minutes after the call ends the record shows status Completed with queue, agent, talk and wait time and sentiment (the quality score fills in once Dynamics 365 has produced the evaluation).
@@ -397,7 +400,9 @@ SMOKE TEST (optional, Salesforce only, needs my explicit yes; it creates two cle
 1. Create a Case: sf data create record --sobject Case --values "Subject='ZZ TEST install check (delete me)' Origin=Phone Status=New D365_Conversation_Id__c='00000000-0000-0000-0000-installtest01'" --target-org <alias>
 2. Wait about 15 seconds, then run: SELECT Id, Name, Status__c, Direction__c FROM Contact_Center_Call__c WHERE Conversation_Id__c='00000000-0000-0000-0000-installtest01'. Expect exactly one row, status In progress, whose Name ends with my time zone label (for example "ET"). That proves the flow, the settings and the permission set work.
 3. Optionally open that call record in Salesforce to see the Call Journey card and the Recording & transcript button (the pop-up cannot play anything for a fake conversation id; that is expected).
-4. Delete both test records: sf data delete record --sobject Contact_Center_Call__c --record-id <id> and sf data delete record --sobject Case --record-id <id>. Confirm that no row with that conversation id and no Case with a Subject starting "ZZ TEST" remains.If something is missing, use the Troubleshooting section of the README and docs/4-test-and-troubleshoot.md. Look first at the sync flow's run history in Power Automate (a run ending in "No_Salesforce_case_for_this_call" is normal for calls that did not come through the IVR), then at Setup > Paused and Failed Flow Interviews in Salesforce. Report what you find. Do not change anything else without asking me.
+4. Delete both test records: sf data delete record --sobject Contact_Center_Call__c --record-id <id> and sf data delete record --sobject Case --record-id <id>. Confirm that no row with that conversation id and no Case with a Subject starting "ZZ TEST" remains.
+For a chat smoke test, with my approval create a separate Case with Origin=Chat and a different fake conversation ID. Check that exactly one matching record has Channel__c=Chat, Name starting "Chat received on", and blank Caller_Phone__c. Delete both test records afterward. This tests Salesforce only, not Dynamics sync or the transcript.
+If something is missing, use the Troubleshooting section of the README and docs/4-test-and-troubleshoot.md. Look first at the sync flow's run history in Power Automate, then at Setup > Paused and Failed Flow Interviews in Salesforce. Report what you find. Do not change anything else without asking me.
 
 STOP AND ASK ME WHENEVER
 - a check, count or screen differs from this prompt,
@@ -430,7 +435,7 @@ Give me a table with every phase and its result, then: (1) anything I still have
 │   ├── D365ContactCenter_CallJourney_Salesforce.zip   ← install this in Salesforce (Step 1)
 │   └── source/                                        ← the same content, unzipped (for reading / version control)
 ├── dynamics365/
-│   ├── D365ContactCenterSalesforceCallJourney_1_3_0_0.zip  ← import this in Dynamics 365 (Step 2)
+│   ├── D365ContactCenterSalesforceCallJourney_1_4_0_0.zip  ← import this in Dynamics 365 (Step 2)
 │   └── webresource-source/new_d365cc_evaluationpanefix.js  ← readable copy of the Conversation form fix script
 ├── copilot-studio/
 │   ├── d365-context-variables-topic.yaml              ← paste into a new topic (Step 3)
@@ -445,11 +450,11 @@ Give me a table with every phase and its result, then: (1) anything I still have
 
 | Type | Name | What it is |
 |---|---|---|
-| Custom object | `Contact_Center_Call__c` | One record per call (29 custom fields, record page, layout, tab, compact layout) |
+| Custom object | `Contact_Center_Call__c` | One record per conversation (record page, layout, tab, compact layout) |
 | Custom fields on Case | `D365_Conversation_Id__c`, `D365_Call_Recording__c` | The link between the Case and the D365 conversation |
 | Compact layout on Case | `D365CC_Case_Highlights` | Optional: shows the recording link in the Case header |
 | Custom setting | `D365_Contact_Center_Settings__c` | Where you enter **your** Dynamics 365 URL, app ID and time zone (nothing is hard-coded) |
-| Flow | `D365CC_Create_Call_From_Case` | Creates the call record when the IVR creates a Case (runs in the background; it can never block Case creation) |
+| Flow | `D365CC_Create_Call_From_Case` | Creates a conversation record when the IVR or chat agent creates a Case (asynchronously) |
 | Lightning components | `callTimeline`, `callRecordingModal` | The Call Journey card and the recording pop-up |
 | Lightning page | `Contact_Center_Call_Page` | Record page for calls: journey card + related Case + details |
 | Trusted URL | `D365_Contact_Center` | Lets Salesforce show `https://*.dynamics.com` in the pop-up |
@@ -487,8 +492,9 @@ The full list is in [docs/4-test-and-troubleshoot.md](docs/4-test-and-troublesho
 | Pop-up says *"refused to connect"* | Make sure the Trusted URL `D365_Contact_Center` (`https://*.dynamics.com`, frame-src) is **active**: Setup → Trusted URLs. If the **D365 Contact Center panel** (softphone) shows a blocked icon instead, activate `D365_CCaaS_Embed` (`https://ccaas-embed-prod.azureedge.net`). |
 | Pop-up is empty / Play button missing | Fill in **D365 Contact Center Settings** (Step 1.3). |
 | *"Error loading control"* in the Evaluation pane, or an empty Transcript tab in the pop-up | Add the Conversation form fix (Step 2.3). |
-| No call record created | The Case has no `D365 Conversation ID`: check Step 3. Also check the running user has the permission set. |
-| Call record never shows metrics / quality | The sync flow is off or its Salesforce connection user lacks the permission set (Step 2.2). |
+| No conversation record created | The Case has no `D365 Conversation ID`: check Step 3. Also check the running user has the permission set. |
+| Chat appears as voice | Check Case Origin: only `Phone` is voice; use `Chat` or `Web` for chat. |
+| Conversation never shows metrics / quality | Close the chat, check the sync flow's run history, and verify its Salesforce connection user has the permission set (Step 2.2). Quality evaluation must already exist when the sync runs. |
 | A very short call (under a minute) has no metrics | Fixed in solution 1.1.1.0: the sync flow retries once after a minute, in case the call record was not created yet. Import 1.1.1.0 over your version. |
 | D365 pages stuck on the loading spinner (often right after publishing customizations) | Clear the site data for `*.crm.dynamics.com` (keeps you signed in if you keep cookies) and reload. |
 | Pop-up blocked by *"frame-ancestors"* | Your Dynamics 365 environment enforces a content security policy. In the Power Platform admin center, add your Salesforce domains (`https://*.lightning.force.com`, `https://*.my.salesforce.com`) to its allowed frame ancestors. |

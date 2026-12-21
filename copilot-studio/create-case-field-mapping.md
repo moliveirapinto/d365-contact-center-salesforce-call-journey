@@ -9,6 +9,17 @@ Add **one** field to it:
 
 The `If(IsBlank(...))` guard means test calls from the Copilot Studio test pane (which have no Dynamics 365 conversation) still create the Case normally.
 
+## Chat and messaging agents
+
+The same **D365 Context Variables** topic works for a chat agent. Enable external sources for `Global.msdyn_ConversationId` and map the Case fields as follows:
+
+| Salesforce field | Value |
+|---|---|
+| **Origin** | `Chat` (or `Web`) |
+| **D365 Conversation ID** | `If(IsBlank(Global.msdyn_ConversationId), "", Text(Global.msdyn_ConversationId))` |
+
+Any Origin other than `Phone` is treated as chat. Do not map the chat customer's identifier to Supplied Phone; the resulting conversation record does not copy it to Caller Phone.
+
 ## YAML example
 
 If you prefer the code editor, this is what the action looks like. **Keep your own** `connectionReference`, `Subject`, `Description`, etc. Only the `D365_Conversation_Id__c` part is new:

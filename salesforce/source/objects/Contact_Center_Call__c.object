@@ -150,8 +150,9 @@
         <fullName>Call_Highlights</fullName>
         <fields>Channel__c</fields>
         <fields>Direction__c</fields>
+        <fields>Contact__c</fields>
         <fields>Caller_Phone__c</fields>
-        <label>Call Highlights</label>
+        <label>Conversation Highlights</label>
     </compactLayouts>
     <deploymentStatus>Deployed</deploymentStatus>
     <enableActivities>false</enableActivities>
@@ -400,7 +401,7 @@
     <fields>
         <fullName>Recording__c</fullName>
         <externalId>false</externalId>
-        <formula>IF(ISBLANK(Conversation_Id__c), &quot;&quot;, HYPERLINK(Recording_Url__c, &quot;Open call recording &amp; transcript&quot;, &quot;_blank&quot;))</formula>
+        <formula>IF(ISBLANK(Conversation_Id__c), &quot;&quot;, HYPERLINK(Recording_Url__c, IF(CONTAINS(LOWER(Channel__c), &quot;chat&quot;), &quot;Open chat transcript&quot;, &quot;Open call recording &amp; transcript&quot;), &quot;_blank&quot;))</formula>
         <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
         <label>Recording &amp; Transcript</label>
         <required>false</required>

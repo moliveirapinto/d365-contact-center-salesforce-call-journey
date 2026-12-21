@@ -1,11 +1,13 @@
 # Dynamics 365 solution
 
+**1.4.0 validation pending:** The flow's voice channel exclusions (`192370000` and `192440000`) need verification in the target environment. Import and live voice/chat testing are still required before production.
+
 | File | Use it for |
 |---|---|
-| **`D365ContactCenterSalesforceCallJourney_1_3_0_0.zip`** | **Installing.** Import it in make.powerapps.com → Solutions → Import. See [Step 2](../docs/2-install-dynamics365.md). Unmanaged solution. |
+| **`D365ContactCenterSalesforceCallJourney_1_4_0_0.zip`** | **Installing.** Import it in make.powerapps.com → Solutions → Import. See [Step 2](../docs/2-install-dynamics365.md). Unmanaged solution. |
 | `webresource-source/new_d365cc_evaluationpanefix.js` | Readable copy of the Conversation form fix: Evaluation Details pane + transcript in the Salesforce pop-up (same file that is inside the solution). |
 
-**Upgrading from 1.0.0.0, 1.1.0.0 or 1.2.0.0?** Import the 1.3.0.0 zip over it. (1.1.1.0 retries the call update once after a minute, so a very short call is still completed. 1.2.0.0/1.3.0.0 also create a call record for **outbound** calls instead of dropping them — see below. 1.3.0.0 fixes outbound calls so they're never silently merged into the wrong branch of the flow.) The form library and handler from Step 2.3 stay the same, so there's nothing else to change.
+**Upgrading from 1.3.0.0?** Redeploy the Salesforce zip and import the 1.4.0.0 solution over the existing solution. The form library and handler from Step 2.3 stay the same. Version 1.4 adds closed chat/messaging conversations; voice and outbound handling remain in place.
 
 ## Outbound calls (1.2.0.0+)
 
@@ -23,4 +25,4 @@ The call-ended sync flow now checks **`msdyn_isoutbound`** right after reading t
 
 This is a best-effort phone match, so it works best when Contact phone numbers are stored in a consistent format (e.g. E.164, `+1##########`). It does not require any Dataverse↔Salesforce contact sync — though if your environment already has Dataverse↔Salesforce contact sync and D365's own call matching enabled, outbound calls will usually resolve a phone number even when the dialed number alone isn't recorded on the conversation.
 
-Import-tested in a Dynamics 365 Contact Center environment, including a live outbound test call end-to-end (dialer → Salesforce Contact_Center_Call__c with Direction__c = Outbound and Contact__c populated).
+Version 1.3.0.0 was import-tested in a Dynamics 365 Contact Center environment, including a live outbound test call end-to-end (dialer → Salesforce Contact_Center_Call__c with Direction__c = Outbound and Contact__c populated).

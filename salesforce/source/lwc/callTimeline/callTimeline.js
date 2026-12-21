@@ -12,8 +12,10 @@ const O = 'Contact_Center_Call__c';
 const FIELDS = [
     'Name', 'Status__c', 'Call_Received__c', 'Agent_Connected__c', 'Call_Ended__c', 'Queue__c', 'Agent__c',
     'Customer_Sentiment__c', 'Caller_Phone__c', 'Talk_Time_Seconds__c', 'Wait_Time_Seconds__c',
-    'Total_Duration_Seconds__c', 'Virtual_Agent_Seconds__c', 'Recording_Url__c'
+    'Total_Duration_Seconds__c', 'Virtual_Agent_Seconds__c', 'Recording_Url__c', 'Channel__c', 'Contact__c'
 ].map((f) => `${O}.${f}`);
+const OPTIONAL_FIELDS = [`${O}.Channel__c`, `${O}.Contact__c`];
+const REQUIRED_FIELDS = FIELDS.filter((f) => !OPTIONAL_FIELDS.includes(f));
 const LIVE_POLL_MS = 15000;
 
 // Same palette as the ServiceNow call journey (Fluent 2).
@@ -75,7 +77,7 @@ export default class CallTimeline extends NavigationMixin(LightningElement) {
         return !this.isCallRecord;
     }
 
-    @wire(getRecord, { recordId: '$callId', fields: FIELDS })
+    @wire(getRecord, { recordId: '$callId', fields: REQUIRED_FIELDS, optionalFields: OPTIONAL_FIELDS })
     wiredSingle(result) {
         if (!this.isCallRecord) return;
         this.wired = result;
@@ -92,7 +94,8 @@ export default class CallTimeline extends NavigationMixin(LightningElement) {
     @wire(getRelatedListRecords, {
         parentRecordId: '$parentId',
         relatedListId: '$relatedListId',
-        fields: FIELDS,
+        fields: REQUIRED_FIELDS,
+        optionalFields: OPTIONAL_FIELDS,
         sortBy: [`${O}.Call_Received__c`],
         pageSize: 50
     })
@@ -131,7 +134,11 @@ export default class CallTimeline extends NavigationMixin(LightningElement) {
 
     get callCountLabel() {
         const n = this.calls.length;
-        return `${n} call${n === 1 ? '' : 's'}`;
+        return `${n} conversation${n === 1 ? '' : 's'}`;
+    }
+
+    get listTitle() {
+        return 'Contact Center Timeline';
     }
 
     get calls() {
@@ -150,14 +157,15 @@ export default class CallTimeline extends NavigationMixin(LightningElement) {
         const [sentIcon, sentColor] = SENTIMENT[sentiment] || ['neutral', TEXT2];
         const wait = secs(v('Wait_Time_Seconds__c'));
         const sep = LOCALE.toLowerCase().startsWith('en') ? ' at ' : ' · ';
+        const isChat = /chat/i.test(v('Channel__c') || '');
 
         // [icon, label, meta, state] with state: done | active | live | pending
         const raw = [
-            ['call_inbound', 'Call received', time(received), 'done'],
+            [isChat ? 'chat' : 'call_inbound', isChat ? 'Chat started' : 'Call received', time(received), 'done'],
             ['bot', 'Virtual agent', secs(v('Virtual_Agent_Seconds__c')) || (done ? '' : 'handling'), 'done'],
-            ['queue', `${v('Queue__c') || 'Voice'} queue`, wait ? `waited ${wait}` : '', connected || done ? 'done' : 'active'],
-            ['headset', v('Agent__c') || 'Agent', connected ? `answered ${time(connected)}` : done ? '' : 'connecting', done ? 'done' : connected ? 'active' : 'pending'],
-            [done ? 'check' : 'live', done ? 'Call ended' : 'In progress', done ? time(v('Call_Ended__c')) : 'live', done ? 'done' : 'live']
+            ['queue', `${v('Queue__c') || (isChat ? 'Chat' : 'Voice')} queue`, wait ? `waited ${wait}` : '', connected || done ? 'done' : 'active'],
+            ['headset', v('Agent__c') || 'Agent', connected ? `${isChat ? 'accepted' : 'answered'} ${time(connected)}` : done ? '' : 'connecting', done ? 'done' : connected ? 'active' : 'pending'],
+            [done ? 'check' : 'live', done ? (isChat ? 'Chat ended' : 'Call ended') : 'In progress', done ? time(v('Call_Ended__c')) : 'live', done ? 'done' : 'live']
         ];
         const iconColor = { done: '#ffffff', live: BAD, active: BRAND, pending: TEXT3 };
         const steps = raw.map(([icon, label, meta, state], i) => ({
@@ -173,24 +181,31 @@ export default class CallTimeline extends NavigationMixin(LightningElement) {
 
         return {
             id: r.id,
+            isChat,
             name: v('Name'),
             recordUrl: `/lightning/r/${O}/${r.id}/view`,
             received,
             whenFull: received ? `${dateLong(received)}${sep}${time(received)}` : '',
             statusLabel: done ? 'Completed' : 'Live',
             statusClass: done ? 'status status-done' : 'status status-live',
-            headerIcon: iconSrc('call_inbound', BRAND),
-            playIcon: iconSrc('play', '#ffffff'),
+            headerTitle: isChat ? 'Inbound chat' : 'Inbound voice call',
+            actionLabel: isChat ? 'Transcript' : 'Recording & transcript',
+            actionTitle: isChat ? 'Read the chat transcript' : 'Play the call recording and read the transcript',
+            detailsLabel: isChat ? 'Chat details' : 'Call details',
+            modalTitle: isChat ? 'Chat transcript' : 'Call recording and transcript',
+            headerIcon: iconSrc(isChat ? 'chat' : 'call_inbound', BRAND),
+            playIcon: iconSrc(isChat ? 'document_text' : 'play', '#ffffff'),
             openIcon: iconSrc('open', TEXT2),
             timerIcon: iconSrc('timer', BRAND),
             micIcon: iconSrc('mic', BRAND),
-            phoneIcon: iconSrc('phone', BRAND),
+            customerIcon: iconSrc(isChat ? 'chat' : 'phone', BRAND),
             sentimentIcon: iconSrc(sentIcon, sentColor),
             steps,
             total: secs(v('Total_Duration_Seconds__c')) || (done ? '-' : 'Live'),
-            talk: secs(v('Talk_Time_Seconds__c')),
+            talk: isChat ? null : secs(v('Talk_Time_Seconds__c')),
             sentiment,
-            phone: v('Caller_Phone__c'),
+            customer: isChat ? (r.fields.Contact__c && r.fields.Contact__c.displayValue) || 'Unknown customer' : v('Caller_Phone__c'),
+            customerLabel: isChat ? 'Customer' : 'Caller',
             agentName: v('Agent__c'),
             url: v('Recording_Url__c')
         };
@@ -206,7 +221,8 @@ export default class CallTimeline extends NavigationMixin(LightningElement) {
         CallRecordingModal.open({
             size: 'full',
             url: c.url,
-            label: 'Call recording and transcript',
+            label: c.modalTitle,
+            loadingMessage: c.isChat ? 'Loading the chat from Dynamics 365 Contact Center…' : 'Loading the call from Dynamics 365 Contact Center…',
             subtitle: [when, c.agentName, 'Dynamics 365 Contact Center'].filter(Boolean).join(' · '),
             description: 'Dynamics 365 Contact Center conversation'
         });

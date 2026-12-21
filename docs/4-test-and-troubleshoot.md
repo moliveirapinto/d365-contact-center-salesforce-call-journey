@@ -11,6 +11,25 @@
 
 🎉 **It works!**
 
+### Chat end-to-end test
+
+1. Start a live chat through your configured Dynamics 365 channel and have the chat Copilot Studio agent create a Salesforce Case with Origin `Chat` (or `Web`) and the real conversation ID.
+2. Verify the Case's conversation record has Channel `Chat`, a title beginning **Chat received on**, and no Caller Phone.
+3. Transfer to an agent, exchange messages, end and close the conversation. After the sync runs, verify **Completed**, queue, agent, available times, sentiment and quality score. Availability depends on the conversation and evaluation.
+4. Open **Transcript** on the timeline and verify the chat transcript and available evaluation in the review app.
+
+### Salesforce-only chat smoke test
+
+In a sandbox, create a Case with Origin `Chat` (ensure this value exists in the Case Origin picklist), a distinctive Subject, and a unique fake D365 Conversation ID such as `00000000-0000-0000-0000-chat-test-01`. After the asynchronous flow runs, query:
+
+```sql
+SELECT Id, Name, Channel__c, Caller_Phone__c, Status__c
+FROM Contact_Center_Call__c
+WHERE Conversation_Id__c = '00000000-0000-0000-0000-chat-test-01'
+```
+
+Expect exactly one record, Channel `Chat`, a Name beginning `Chat received on`, blank Caller Phone, and status `In progress`. The fake ID cannot open a real transcript or exercise the Dynamics sync. Delete the test conversation record and Case afterward.
+
 ---
 
 ## 4.2 Troubleshooting
@@ -20,7 +39,7 @@
 | Check | How |
 |---|---|
 | Does the Case have a **D365 Conversation ID**? | Add the field to your Case layout, or run SOQL: `SELECT CaseNumber, D365_Conversation_Id__c FROM Case ORDER BY CreatedDate DESC LIMIT 5`. If it's empty, revisit [Step 3](3-configure-copilot-studio.md) (make sure the agent was **published**, and that "External sources can set values" is ticked). |
-| Is the flow active? | Setup → Flows → **D365 Contact Center - Create Call from IVR case** → *Active*. |
+| Is the flow active? | Setup → Flows → **D365 Contact Center - Create Call from IVR or chat agent case** → *Active*. |
 | Permissions | The Salesforce user used by Copilot Studio needs the **D365 Contact Center Call Access** permission set. |
 | Flow errors | Setup → **Paused and Failed Flow Interviews**. The flow runs *after* the Case is saved, in the background, so it can never break Case creation. |
 
@@ -38,7 +57,7 @@
 | Symptom | Fix |
 |---|---|
 | *"&lt;your-org&gt;.crm.dynamics.com refused to connect"* or a blank frame | Setup → **Trusted URLs** → `D365_Contact_Center` must be **Active** with **frame-src** ticked. If the Contact Center panel in the utility bar shows a blocked icon, `D365_CCaaS_Embed` (`https://ccaas-embed-prod.azureedge.net`) must be active too. |
-| No *Recording & transcript* button | The **D365 Contact Center Settings** → *Dynamics 365 URL* is empty (Step 1.3). |
+| No *Recording & transcript* or *Transcript* button | The **D365 Contact Center Settings** → *Dynamics 365 URL* is empty (Step 1.3). |
 | *"You don't have access to this app"* | Share the **Contact Center Call Review** app with the agent's security role (Step 2.4). |
 | Microsoft sign-in page inside the pop-up | Sign in to Dynamics 365 once in another browser tab, then reopen the pop-up. |
 | Browser console shows *"Refused to frame … frame-ancestors"* | Your Dynamics 365 environment enforces a content security policy. In the Power Platform admin center → your environment → **Settings** → **Privacy + Security** → **Content security policy**, add `https://*.lightning.force.com` and `https://*.my.salesforce.com` to the allowed frame ancestors for model-driven apps. |
